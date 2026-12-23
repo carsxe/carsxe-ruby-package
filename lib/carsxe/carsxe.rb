@@ -116,22 +116,6 @@ module Carsxe
       get("v1/ymm-options", params, Types::YMM_OPTIONS_INPUT)
     end
 
-    def ownership_vin(params = {})
-      get("v1/ownership/vin", params, Types::OWNERSHIP_VIN_INPUT)
-    end
-
-    def ownership_person(params = {})
-      get("v1/ownership/person", params, Types::OWNERSHIP_PERSON_INPUT)
-    end
-
-    def ownership_address(params = {})
-      get("v1/ownership/address", params, Types::OWNERSHIP_ADDRESS_INPUT)
-    end
-
-    def ownership_zip(params = {})
-      get("v1/ownership/zip", params, Types::OWNERSHIP_ZIP_INPUT)
-    end
-
     private
 
     # Determine required and optional keys from a param definition hash.
