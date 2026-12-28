@@ -21,6 +21,10 @@ module Carsxe
 
     # Public API methods (mirror the python template)
     def specs(params = {})
+      # The API parameter is `deepdata`. Keep accepting `deepData`, which older versions listed.
+      params = params.transform_keys(&:to_s)
+      legacy_deepdata = params.delete("deepData")
+      params["deepdata"] = legacy_deepdata if params["deepdata"].nil?
       get("specs", params, Types::SPECS_INPUT)
     end
 

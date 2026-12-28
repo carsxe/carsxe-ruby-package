@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- Fix `specs` dropping the `deepdata` parameter. `deepData` still works and is sent as `deepdata`
+
 ## [2.0.0] - 2026-12-23
 
 - **Breaking:** Remove the ownership API methods: `ownership_vin`, `ownership_person`, `ownership_address`, and `ownership_zip`

@@ -58,7 +58,7 @@ module Carsxe
 
     SPECS_INPUT = {
       "vin" => :required,
-      "deepData" => :optional,
+      "deepdata" => :optional,
       "disableIntVINDecoding" => :optional
     }.freeze
 
