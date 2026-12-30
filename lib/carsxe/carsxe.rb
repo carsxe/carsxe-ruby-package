@@ -56,6 +56,11 @@ module Carsxe
       get("v2/marketvalue", params, Types::MARKET_VALUE_INPUT)
     end
 
+    # Legacy v1 endpoint. Use market_value (v2) for new code.
+    def market_value_v1(params = {})
+      get("marketvalue", params, Types::MARKET_VALUE_V1_INPUT)
+    end
+
     def history(params = {})
       get("history", params, Types::VIN_INPUT)
     end

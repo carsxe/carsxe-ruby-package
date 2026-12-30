@@ -17,6 +17,12 @@ module Carsxe
       "condition" => :optional
     }.freeze
 
+    # Legacy v1 endpoint
+    MARKET_VALUE_V1_INPUT = {
+      "vin" => :required,
+      "format" => :optional
+    }.freeze
+
     PLATE_DECODER_PARAMS = {
       "plate" => :required,
       "country" => :optional, # country is allowed but not strictly required by default

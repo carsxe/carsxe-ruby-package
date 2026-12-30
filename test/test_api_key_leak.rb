@@ -13,6 +13,7 @@ class ApiKeyLeakTest < Minitest::Test
   # One for each HTTP method, and each older method that built its own URL.
   CALLS = {
     specs: {"vin" => "VIN"},
+    market_value_v1: {"vin" => "VIN"},
     plate_image_recognition: {"upload_url" => "https://example.com/plate.jpg"},
     vin_ocr: {"upload_url" => "https://example.com/vin.jpg"},
     recalls_batch_submit: {"vins" => ["VIN"]},

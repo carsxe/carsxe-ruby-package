@@ -3,7 +3,7 @@
 require "minitest/autorun"
 require_relative "local_server"
 
-# Check the request that each vehicle, campaign and watchlist method sends, using a local HTTP server.
+# Check the request that each market value, vehicle, campaign and watchlist method sends, using a local HTTP server.
 class EndpointsTest < Minitest::Test
   LOAN = {"vin" => "VIN", "mileage" => 42000, "zip" => "01234", "loan_term_months" => 48}.freeze
   WATCH = {
@@ -16,6 +16,12 @@ class EndpointsTest < Minitest::Test
 
   # method, HTTP method, path, params. GET sends the params in the query string, the others in a JSON body.
   CASES = [
+    [:market_value, "GET", "/v2/marketvalue", {"vin" => "VIN", "state" => "CA"}],
+    [:market_value_v1, "GET", "/marketvalue", {"vin" => "VIN"}],
+    [:market_value_v1, "GET", "/marketvalue", {"vin" => "VIN", "format" => "json"}],
+    # The API can answer with JSON when XML was requested. It ignores the case of format.
+    [:market_value_v1, "GET", "/marketvalue", {"vin" => "VIN", "format" => "xml"}],
+    [:market_value_v1, "GET", "/marketvalue", {"vin" => "VIN", "format" => "XML"}],
     [:recalls_campaigns, "GET", "/v1/recalls-campaigns", {"make" => "volkswagen", "code" => "37M2"}],
     [:recalls_campaigns_bulk, "POST", "/v1/recalls-campaigns/bulk", {"make" => "volkswagen", "codes" => ["37M2", "24TT"]}],
     [:vehicle_dimensions, "GET", "/v1/vehicle/dimensions", {"vin" => "VIN"}],
@@ -35,6 +41,7 @@ class EndpointsTest < Minitest::Test
   ].freeze
 
   REQUIRED = {
+    market_value_v1: %w[vin],
     recalls_campaigns: %w[make code],
     recalls_campaigns_bulk: %w[make codes],
     vehicle_classify: %w[upload_url],
@@ -90,6 +97,17 @@ class EndpointsTest < Minitest::Test
     define_method(:"test_#{method}_without_params") do
       assert_sent(method, [], "GET", path, {})
     end
+  end
+
+  def test_market_value_v1_returns_xml_as_text
+    # The API sends XML as text/html.
+    server = LocalServer.new(LocalServer.response("200 OK", "<vin>VIN</vin>", "Content-Type" => "text/html"))
+    %w[xml XML].each do |format|
+      result = server.client("test-key").market_value_v1("vin" => "VIN", "format" => format)
+      assert_equal "<vin>VIN</vin>", result
+    end
+  ensure
+    server&.close
   end
 
   def test_missing_required_params

@@ -157,6 +157,28 @@ marketvalue = carsxe.market_value('vin' => 'WBAFR7C57CC811956', 'state' => 'CA',
 
 ---
 
+### `market_value_v1` – Legacy market value (v1)
+
+This is the legacy v1 endpoint (`GET /marketvalue`). It still works for existing integrations. For new code, use `market_value` (v2), which also supports `state`, `mileage` and `condition`.
+
+> **Version note:** This method needs the next `carsxe` release after 2.0.1. In 2.0.1 and earlier, calling it raises a `NoMethodError`.
+
+**Required:**
+
+- `vin`
+
+**Optional:**
+
+- `format` (`'json'` | `'xml'`) — default `json`. With `xml`, the method returns the response as text
+
+**Example:**
+
+```ruby
+marketvalue_v1 = carsxe.market_value_v1('vin' => 'WBAFR7C57CC811956')
+```
+
+---
+
 ### `history` – Retrieve vehicle history ([Vehicle History](https://carsxe.com/vehicle-history))
 
 **Required:**
