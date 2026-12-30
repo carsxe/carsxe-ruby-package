@@ -79,5 +79,75 @@ module Carsxe
       "model" => :optional,
       "trim" => :optional
     }.freeze
+
+    RECALLS_CAMPAIGNS_INPUT = {
+      "make" => :required,
+      "code" => :required
+    }.freeze
+
+    # 1 to 100 codes for one make
+    RECALLS_CAMPAIGNS_BULK_INPUT = {
+      "make" => :required,
+      "codes" => :required
+    }.freeze
+
+    # Exactly one of: vin; plate + state (US); or year + make + model + trim
+    VEHICLE_DIMENSIONS_INPUT = {
+      "vin" => :optional,
+      "plate" => :optional,
+      "state" => :optional,
+      "year" => :optional,
+      "make" => :optional,
+      "model" => :optional,
+      "trim" => :optional
+    }.freeze
+
+    # Public URL of an image that shows one US plate
+    VEHICLE_CLASSIFY_INPUT = {
+      "upload_url" => :required
+    }.freeze
+
+    VEHICLE_TCO_INPUT = {
+      "vin" => :required,
+      "zip" => :required,
+      "annual_miles" => :required,
+      "years" => :optional
+    }.freeze
+
+    COLLATERAL_SCORE_INPUT = {
+      "vin" => :required,
+      "mileage" => :required,
+      "zip" => :required,
+      "loan_term_months" => :optional
+    }.freeze
+
+    # 1 to 500 vehicles, each with the COLLATERAL_SCORE_INPUT keys
+    COLLATERAL_SCORE_BATCH_SUBMIT_INPUT = {
+      "vehicles" => :required,
+      "webhook_url" => :optional
+    }.freeze
+
+    COLLATERAL_SCORE_BATCH_INPUT = {
+      "batch_id" => :required
+    }.freeze
+
+    # 1 to 25 VINs. value_alert needs the value_shift event
+    WATCHLIST_REGISTER_INPUT = {
+      "vins" => :required,
+      "events" => :required,
+      "webhook_url" => :required,
+      "metadata" => :optional,
+      "value_alert" => :optional
+    }.freeze
+
+    # 1 to 25 VINs
+    WATCHLIST_UNREGISTER_INPUT = {
+      "vins" => :required
+    }.freeze
+
+    WATCHLIST_PAGE_INPUT = {
+      "limit" => :optional,
+      "cursor" => :optional
+    }.freeze
   end
 end

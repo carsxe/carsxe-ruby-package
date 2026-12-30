@@ -15,6 +15,11 @@ module Carsxe
 
     attr_reader :api_key
 
+    # Ruby 3.2 puts this text in NoMethodError messages. The default one shows the API key.
+    def inspect
+      "#<#{self.class}>"
+    end
+
     def api_base_url
       "https://api.carsxe.com"
     end
@@ -56,20 +61,18 @@ module Carsxe
     end
 
     def plate_image_recognition(params = {})
-      url = "#{api_base_url}/platerecognition?key=#{api_key}&source=ruby"
       if params.size == 1
         first_key, first_value = params.first
-        post_json(url, {first_key => first_value})
+        post_json("platerecognition", {first_key => first_value})
       else
         raise ArgumentError, "Expected exactly one parameter, but got #{params.size}"
       end
     end
 
     def vin_ocr(params = {})
-      url = "#{api_base_url}/v1/vinocr?key=#{api_key}&source=ruby"
       if params.size == 1
         first_key, first_value = params.first
-        post_json(url, {first_key => first_value})
+        post_json("v1/vinocr", {first_key => first_value})
       else
         raise ArgumentError, "Expected exactly one parameter, but got #{params.size}"
       end
@@ -96,12 +99,11 @@ module Carsxe
         raise ArgumentError, "Missing required parameter(s): vins, csv, or csvUrl"
       end
 
-      url = "#{api_base_url}/v1/recalls-batch/submit?key=#{api_key}&source=ruby"
       payload = {}
       %w[vins csv csvUrl webhookUrl].each do |key|
         payload[key] = params[key] if params.key?(key) && !params[key].nil?
       end
-      post_json(url, payload)
+      post_json("v1/recalls-batch/submit", payload)
     end
 
     def recalls_batch_status(params = {})
@@ -118,6 +120,62 @@ module Carsxe
 
     def ymm_options(params = {})
       get("v1/ymm-options", params, Types::YMM_OPTIONS_INPUT)
+    end
+
+    def recalls_campaigns(params = {})
+      get("v1/recalls-campaigns", params, Types::RECALLS_CAMPAIGNS_INPUT)
+    end
+
+    def recalls_campaigns_bulk(params = {})
+      post("v1/recalls-campaigns/bulk", params, Types::RECALLS_CAMPAIGNS_BULK_INPUT)
+    end
+
+    def vehicle_dimensions(params = {})
+      get("v1/vehicle/dimensions", params, Types::VEHICLE_DIMENSIONS_INPUT)
+    end
+
+    def vehicle_classify(params = {})
+      post("v1/vehicle/classify", params, Types::VEHICLE_CLASSIFY_INPUT)
+    end
+
+    def vehicle_tco(params = {})
+      get("v1/vehicle/tco", params, Types::VEHICLE_TCO_INPUT)
+    end
+
+    def collateral_score(params = {})
+      post("v1/vehicle/collateral-score", params, Types::COLLATERAL_SCORE_INPUT)
+    end
+
+    def collateral_score_batch_submit(params = {})
+      post("v1/vehicle/collateral-score/batch", params, Types::COLLATERAL_SCORE_BATCH_SUBMIT_INPUT)
+    end
+
+    def collateral_score_batch_status(params = {})
+      get("v1/vehicle/collateral-score/batch", params, Types::COLLATERAL_SCORE_BATCH_INPUT)
+    end
+
+    def watchlist(params = {})
+      get("v1/watchlist", params, Types::WATCHLIST_PAGE_INPUT)
+    end
+
+    def watchlist_register(params = {})
+      post("v1/watchlist/register", params, Types::WATCHLIST_REGISTER_INPUT)
+    end
+
+    def watchlist_unregister(params = {})
+      delete("v1/watchlist/unregister", params, Types::WATCHLIST_UNREGISTER_INPUT)
+    end
+
+    def watchlist_dashboard
+      get("v1/watchlist/dashboard", {}, {})
+    end
+
+    def watchlist_test(params = {})
+      post("v1/watchlist/test", params, Types::VIN_INPUT)
+    end
+
+    def watchlist_events(params = {})
+      get("v1/watchlist/events", params, Types::WATCHLIST_PAGE_INPUT)
     end
 
     private
@@ -159,53 +217,54 @@ module Carsxe
       [required, optional]
     end
 
-    # Build url (string) and query hash for GET requests
-    def build_url(endpoint, params, required, optional)
-      permitted = (required + optional).map(&:to_s)
-      query = {}
-
-      params.each do |k, v|
-        key = k.to_s
-        next unless permitted.include?(key)
-        next if v.nil?
-
-        query[key] = v
-      end
-
-      query["key"] = api_key
-      query["source"] = "ruby"
-      ["#{api_base_url}/#{endpoint}", query]
-    end
-
-    # Generic GET path that validates params using the param_def.
-    def get(endpoint, params, param_def)
+    # Validate params using the param_def, then drop unknown and nil params.
+    def permitted_params(params, param_def)
       required, optional = required_optional(param_def, params)
-      url, query = build_url(endpoint, params, required, optional)
-      perform_get(url, query)
+      permitted = required + optional
+
+      params.each_with_object({}) do |(k, v), result|
+        key = k.to_s
+        result[key] = v if permitted.include?(key) && !v.nil?
+      end
     end
 
-    # Low-level HTTP get helper
-    def perform_get(url_str, query = {})
-      uri = URI(url_str)
-      uri.query = URI.encode_www_form(query) unless query.empty?
+    # GET sends the params in the query string.
+    def get(endpoint, params, param_def)
+      perform_request(Net::HTTP::Get, endpoint, query: permitted_params(params, param_def))
+    end
+
+    # POST and DELETE send the params in a JSON body.
+    def post(endpoint, params, param_def)
+      post_json(endpoint, permitted_params(params, param_def))
+    end
+
+    def delete(endpoint, params, param_def)
+      perform_request(Net::HTTP::Delete, endpoint, payload: permitted_params(params, param_def))
+    end
+
+    def post_json(endpoint, payload)
+      perform_request(Net::HTTP::Post, endpoint, payload: payload)
+    end
+
+    # Low-level HTTP helper. The API key only goes into the encoded query string.
+    def perform_request(request_class, endpoint, query: {}, payload: nil)
+      uri = URI("#{api_base_url}/#{endpoint}")
+      uri.query = URI.encode_www_form(query.merge("key" => api_key, "source" => "ruby"))
+
+      request = request_class.new(uri)
+      if payload
+        request["Content-Type"] = "application/json"
+        request.body = payload.to_json
+      end
 
       response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https") do |http|
-        req = Net::HTTP::Get.new(uri)
-        http.request(req)
+        http.request(request)
       end
 
       parse_response(response)
-    end
-
-    def post_json(url_str, payload = {})
-      uri = URI(url_str)
-      http = Net::HTTP.new(uri.host, uri.port)
-      http.use_ssl = uri.scheme == "https"
-      req = Net::HTTP::Post.new(uri)
-      req["Content-Type"] = "application/json"
-      req.body = payload.to_json
-      response = http.request(req)
-      parse_response(response)
+    rescue Net::HTTPBadResponse
+      # The original message quotes the response, which can repeat the request URL.
+      raise Net::HTTPBadResponse, "The server sent an invalid HTTP response", cause: nil
     end
 
     def parse_response(response)

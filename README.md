@@ -429,6 +429,317 @@ options = carsxe.ymm_options('year' => '2026', 'make' => 'Toyota')
 
 ---
 
+> **Version note:** The 14 methods below, from `recalls_campaigns` to `watchlist_events`, need the next `carsxe` release after 2.0.1. In 2.0.1 and earlier, calling them raises a `NoMethodError`.
+
+### `recalls_campaigns` – Look up a manufacturer [recall campaign](https://carsxe.com/recalls-campaigns) code
+
+`GET /v1/recalls-campaigns`
+
+**Required:**
+
+- `make`
+- `code`
+
+**Optional:**
+
+- None
+
+**Example:**
+
+```ruby
+campaign = carsxe.recalls_campaigns('make' => 'volkswagen', 'code' => '37M2')
+```
+
+---
+
+### `recalls_campaigns_bulk` – Look up 1 to 100 [recall campaign](https://carsxe.com/recalls-campaigns) codes for one make
+
+`POST /v1/recalls-campaigns/bulk`
+
+**Required:**
+
+- `make`
+- `codes` (array of 1 to 100 codes)
+
+**Optional:**
+
+- None
+
+**Example:**
+
+```ruby
+campaigns = carsxe.recalls_campaigns_bulk('make' => 'volkswagen', 'codes' => ['37M2', '37M3'])
+```
+
+---
+
+### `vehicle_dimensions` – Get measurements, parking category and weight class
+
+`GET /v1/vehicle/dimensions`
+
+**Required (exactly one set):**
+
+- `vin`
+- or `plate` and `state` (US)
+- or `year`, `make`, `model` and `trim`
+
+**Optional:**
+
+- None
+
+**Example:**
+
+```ruby
+dimensions = carsxe.vehicle_dimensions('vin' => '3TMKB5FNXRM012539')
+```
+
+---
+
+### `vehicle_classify` – Get the same dimensions data from a photo of one US plate
+
+`POST /v1/vehicle/classify`
+
+**Required:**
+
+- `upload_url` (public image URL)
+
+**Optional:**
+
+- None
+
+**Example:**
+
+```ruby
+classified = carsxe.vehicle_classify('upload_url' => 'https://example.com/us-plate.jpg')
+```
+
+---
+
+### `vehicle_tco` – Project the [total cost of ownership](https://carsxe.com/vehicle-tco)
+
+`GET /v1/vehicle/tco`
+
+Available on request.
+
+**Required:**
+
+- `vin`
+- `zip` (string, to keep leading zeros)
+- `annual_miles`
+
+**Optional:**
+
+- `years`
+
+**Example:**
+
+```ruby
+tco = carsxe.vehicle_tco('vin' => '4T1BF1FK6HU280187', 'zip' => '20878', 'annual_miles' => 12000)
+```
+
+---
+
+### `collateral_score` – Score vehicle collateral risk for lenders
+
+`POST /v1/vehicle/collateral-score`
+
+Available on request.
+
+**Required:**
+
+- `vin`
+- `mileage`
+- `zip` (string, to keep leading zeros)
+
+**Optional:**
+
+- `loan_term_months`
+
+**Example:**
+
+```ruby
+loan = { 'vin' => '3TMKB5FNXRM012539', 'mileage' => 42000, 'zip' => '20878', 'loan_term_months' => 48 }
+score = carsxe.collateral_score(loan)
+```
+
+---
+
+### `collateral_score_batch_submit` – Score 1 to 500 vehicles in one batch
+
+`POST /v1/vehicle/collateral-score/batch`
+
+Available on request.
+
+**Required:**
+
+- `vehicles` (array of hashes with the `collateral_score` parameters)
+
+**Optional:**
+
+- `webhook_url`
+
+**Example:**
+
+```ruby
+score_batch = carsxe.collateral_score_batch_submit('vehicles' => [loan])
+```
+
+---
+
+### `collateral_score_batch_status` – Get batch progress and results
+
+`GET /v1/vehicle/collateral-score/batch`
+
+Available on request.
+
+**Required:**
+
+- `batch_id`
+
+**Optional:**
+
+- None
+
+**Example:**
+
+```ruby
+score_results = carsxe.collateral_score_batch_status('batch_id' => score_batch['batch_id'])
+```
+
+---
+
+### `watchlist_register` – Monitor 1 to 25 VINs and get webhooks for recall and value changes
+
+`POST /v1/watchlist/register`
+
+VIN Watchlist requires credit billing. Store the `webhook_secret` returned for each VIN. You need it to verify webhooks.
+
+**Required:**
+
+- `vins` (array of 1 to 25 VINs)
+- `events` (array of `recall_new`, `recall_remedy_available`, `value_shift`)
+- `webhook_url`
+
+**Optional:**
+
+- `value_alert` (hash with `interval_days`, `threshold_percent`, `comparison_days`; only with `value_shift`)
+- `metadata` (hash)
+
+**Example:**
+
+```ruby
+registered = carsxe.watchlist_register(
+  'vins' => ['1HGCV1F34LA000001'],
+  'events' => ['recall_new', 'recall_remedy_available', 'value_shift'],
+  'webhook_url' => 'https://example.com/webhooks/carsxe-watchlist',
+  'value_alert' => { 'interval_days' => 7, 'threshold_percent' => 8, 'comparison_days' => 30 }
+)
+```
+
+---
+
+### `watchlist_unregister` – Stop monitoring 1 to 25 VINs
+
+`DELETE /v1/watchlist/unregister`
+
+**Required:**
+
+- `vins` (array of 1 to 25 VINs)
+
+**Optional:**
+
+- None
+
+**Example:**
+
+```ruby
+carsxe.watchlist_unregister('vins' => ['1HGCV1F34LA000001'])
+```
+
+---
+
+### `watchlist` – List monitored VINs
+
+`GET /v1/watchlist`
+
+**Required:**
+
+- None
+
+**Optional:**
+
+- `limit`
+- `cursor` (the `next_cursor` of the previous page)
+
+**Example:**
+
+```ruby
+watched = carsxe.watchlist('limit' => 25)
+```
+
+---
+
+### `watchlist_dashboard` – Get a summary of the monitored fleet
+
+`GET /v1/watchlist/dashboard`
+
+**Required:**
+
+- None
+
+**Optional:**
+
+- None
+
+**Example:**
+
+```ruby
+fleet = carsxe.watchlist_dashboard
+```
+
+---
+
+### `watchlist_test` – Send a test webhook event for a registered VIN
+
+`POST /v1/watchlist/test`
+
+**Required:**
+
+- `vin`
+
+**Optional:**
+
+- None
+
+**Example:**
+
+```ruby
+carsxe.watchlist_test('vin' => '1HGCV1F34LA000001')
+```
+
+---
+
+### `watchlist_events` – List webhook events and delivery status
+
+`GET /v1/watchlist/events`
+
+**Required:**
+
+- None
+
+**Optional:**
+
+- `limit`
+- `cursor` (the `next_cursor` of the previous page)
+
+**Example:**
+
+```ruby
+events = carsxe.watchlist_events('limit' => 25)
+```
+
+---
+
 ## Notes & Best Practices
 
 - **Parameter requirements:** Each endpoint requires specific parameters—see the Required/Optional fields above.
