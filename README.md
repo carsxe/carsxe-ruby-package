@@ -161,7 +161,7 @@ marketvalue = carsxe.market_value('vin' => 'WBAFR7C57CC811956', 'state' => 'CA',
 
 This is the legacy v1 endpoint (`GET /marketvalue`). It still works for existing integrations. For new code, use `market_value` (v2), which also supports `state`, `mileage` and `condition`.
 
-> **Version note:** This method needs the next `carsxe` release after 2.0.1. In 2.0.1 and earlier, calling it raises a `NoMethodError`.
+> **Note:** This method is not in every release. In a release without it, calling it raises a `NoMethodError`. To upgrade to the newest release, run `gem update carsxe`. If it is still missing, it is not published yet.
 
 **Required:**
 
@@ -451,7 +451,7 @@ options = carsxe.ymm_options('year' => '2026', 'make' => 'Toyota')
 
 ---
 
-> **Version note:** The 14 methods below, from `recalls_campaigns` to `watchlist_events`, need the next `carsxe` release after 2.0.1. In 2.0.1 and earlier, calling them raises a `NoMethodError`.
+> **Note:** The 14 methods below, from `recalls_campaigns` to `watchlist_events`, are not in every release. In a release without them, calling them raises a `NoMethodError`. To upgrade to the newest release, run `gem update carsxe`. If they are still missing, they are not published yet.
 
 ### `recalls_campaigns` – Look up a manufacturer [recall campaign](https://carsxe.com/recalls-campaigns) code
 
